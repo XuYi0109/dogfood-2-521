@@ -2,11 +2,7 @@
   <div
     class="garbage-item"
     :class="{ dragging: isDragging, correct: isCorrect, wrong: isWrong }"
-    :style="{ 
-      left: `${position.x}px`,
-      top: `${position.y}px`,
-      backgroundColor: getItemColor(item.type)
-    }"
+    :style="{ backgroundColor: getItemColor(item.type) }"
     draggable="true"
     @dragstart="handleDragStart"
     @dragend="handleDragEnd"
@@ -24,7 +20,6 @@ import type { GarbageItem } from '@/types/game'
 
 interface Props {
   item: GarbageItem
-  position: { x: number; y: number }
   showDescription?: boolean
   isCorrect?: boolean
   isWrong?: boolean
@@ -55,6 +50,11 @@ const getItemColor = (type: string) => {
 }
 
 const handleDragStart = (event: DragEvent) => {
+  // 如果物品已经被分类，阻止拖拽
+  if (props.isCorrect || props.isWrong) {
+    event.preventDefault()
+    return
+  }
   isDragging.value = true
   if (event.dataTransfer) {
     event.dataTransfer.setData('text/plain', props.item.id)
@@ -75,9 +75,8 @@ const handleClick = () => {
 
 <style scoped>
 .garbage-item {
-  position: absolute;
-  width: 80px;
-  height: 80px;
+  width: 75px;
+  height: 75px;
   border-radius: 12px;
   display: flex;
   flex-direction: column;
@@ -89,6 +88,7 @@ const handleClick = () => {
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
   user-select: none;
   z-index: 10;
+  flex-shrink: 0;
 }
 
 .garbage-item:hover {
@@ -106,11 +106,15 @@ const handleClick = () => {
 .garbage-item.correct {
   border-color: #27ae60;
   animation: correctAnimation 0.5s ease;
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .garbage-item.wrong {
   border-color: #e74c3c;
   animation: wrongAnimation 0.5s ease;
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .item-icon {
