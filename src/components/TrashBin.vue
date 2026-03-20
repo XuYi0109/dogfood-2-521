@@ -2,11 +2,7 @@
   <div 
     class="trash-bin" 
     :class="{ active: isActive }"
-    :style="{ 
-      backgroundColor: bin.color,
-      left: `${bin.position.x}px`,
-      top: `${bin.position.y}px`
-    }"
+    :style="{ backgroundColor: bin.color }"
     @dragover.prevent="handleDragOver"
     @dragenter="handleDragEnter"
     @dragleave="handleDragLeave"
@@ -65,8 +61,8 @@ const handleDrop = () => {
   transition: all 0.3s ease;
   border: 3px solid transparent;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  position: absolute;
   user-select: none;
+  flex-shrink: 0;
 }
 
 .trash-bin:hover {
