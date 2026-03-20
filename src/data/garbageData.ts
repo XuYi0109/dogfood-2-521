@@ -1,4 +1,4 @@
-import { GarbageItem, GarbageType, TrashBin } from '@/types/game'
+import { GarbageItem, GarbageType, TrashBin, GameDifficulty } from '@/types/game'
 
 // 垃圾桶配置
 export const trashBins: TrashBin[] = [
@@ -63,12 +63,34 @@ export const garbageItems: GarbageItem[] = [
   { id: '20', name: '烟蒂', type: GarbageType.OTHER, image: '🚬', description: '受污染的烟草制品' }
 ]
 
-// 游戏配置
-export const gameConfig = {
+// 普通难度配置
+export const easyConfig = {
   totalTime: 120, // 2分钟
   totalItems: 10, // 每次游戏10个物品
   pointsPerCorrect: 10,
-  penaltyPerWrong: 5
+  penaltyPerWrong: 5,
+  difficulty: GameDifficulty.EASY
+}
+
+// 困难难度配置
+export const hardConfig = {
+  totalTime: 60, // 1分钟
+  totalItems: 15, // 每次游戏15个物品
+  pointsPerCorrect: 10,
+  penaltyPerWrong: 10,
+  difficulty: GameDifficulty.HARD
+}
+
+// 当前游戏配置（默认普通）
+export let gameConfig = { ...easyConfig }
+
+// 设置游戏难度
+export function setGameDifficulty(difficulty: GameDifficulty) {
+  if (difficulty === GameDifficulty.HARD) {
+    gameConfig = { ...hardConfig }
+  } else {
+    gameConfig = { ...easyConfig }
+  }
 }
 
 // 获取随机垃圾物品

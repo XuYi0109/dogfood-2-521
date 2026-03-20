@@ -6,11 +6,34 @@
       <p>将垃圾物品拖拽到正确的垃圾桶中，学习垃圾分类知识！</p>
     </div>
 
+    <!-- 难度选择界面 -->
+    <div v-if="gameStatus === GameStatus.READY" class="difficulty-selection">
+      <h3>选择游戏难度</h3>
+      <div class="difficulty-options">
+        <button
+          @click="selectDifficulty(GameDifficulty.EASY)"
+          :class="['difficulty-btn', { active: currentDifficulty === GameDifficulty.EASY }]"
+        >
+          <span class="difficulty-icon">🌟</span>
+          <span class="difficulty-name">普通</span>
+          <span class="difficulty-desc">2分钟 · 10个物品</span>
+        </button>
+        <button
+          @click="selectDifficulty(GameDifficulty.HARD)"
+          :class="['difficulty-btn', { active: currentDifficulty === GameDifficulty.HARD }]"
+        >
+          <span class="difficulty-icon">🔥</span>
+          <span class="difficulty-name">困难</span>
+          <span class="difficulty-desc">1分钟 · 15个物品</span>
+        </button>
+      </div>
+    </div>
+
     <!-- 游戏状态控制 -->
     <div class="game-controls">
-      <button 
-        v-if="gameStatus === GameStatus.READY || gameStatus === GameStatus.FINISHED" 
-        @click="startGame" 
+      <button
+        v-if="gameStatus === GameStatus.READY || gameStatus === GameStatus.FINISHED"
+        @click="startGame"
         class="btn btn-start"
       >
         {{ gameStatus === GameStatus.FINISHED ? '重新开始' : '开始游戏' }}
@@ -39,9 +62,9 @@
       <!-- 垃圾桶区域 -->
       <div class="bins-container">
         <TrashBin
-          v-for="(bin, index) in trashBins"
+          v-for="bin in trashBins"
           :key="bin.type"
-          :bin="getBinWithPosition(bin, index)"
+          :bin="bin"
           :correct-count="correctCounts[bin.type] || 0"
           @drop="handleDrop"
         />
@@ -50,10 +73,9 @@
       <!-- 垃圾物品区域 -->
       <div class="items-container">
         <GarbageItem
-          v-for="(item, index) in currentItems"
+          v-for="item in currentItems"
           :key="item.id"
           :item="item"
-          :position="getItemPosition(index)"
           :is-correct="correctItems.includes(item.id)"
           :is-wrong="wrongItems.includes(item.id)"
           @drag-start="handleDragStart"
@@ -84,6 +106,10 @@
         <div class="result-message">
           <p>{{ getResultMessage() }}</p>
         </div>
+        <div class="result-actions">
+          <button @click="startGame" class="btn btn-restart">重新开始</button>
+          <button @click="backToMenu" class="btn btn-menu">返回菜单</button>
+        </div>
       </div>
     </div>
 
@@ -112,12 +138,13 @@ import { ref, onUnmounted } from 'vue'
 import TrashBin from './TrashBin.vue'
 import GarbageItem from './GarbageItem.vue'
 import GameStats from './GameStats.vue'
-import { trashBins, gameConfig, getRandomItems } from '@/data/garbageData'
-import { GameStatus } from '@/types/game'
+import { trashBins, gameConfig, getRandomItems, setGameDifficulty } from '@/data/garbageData'
+import { GameStatus, GameDifficulty } from '@/types/game'
 import type { GarbageItem as GarbageItemType, GameStats as GameStatsType } from '@/types/game'
 
 // 游戏状态
 const gameStatus = ref<GameStatus>(GameStatus.READY)
+const currentDifficulty = ref<GameDifficulty>(GameDifficulty.EASY)
 const gameStats = ref<GameStatsType>({
   score: 0,
   correct: 0,
@@ -135,33 +162,6 @@ const selectedItem = ref<GarbageItemType | null>(null)
 
 // 计时器
 let gameTimer: number | null = null
-
-// 计算垃圾桶位置
-const binsContainerWidth = 800
-
-// 获取垃圾桶位置
-const getBinWithPosition = (bin: any, index: number) => {
-  const binSpacing = 150
-  return {
-    ...bin,
-    position: {
-      x: (binsContainerWidth - (trashBins.length * binSpacing)) / 2 + index * binSpacing,
-      y: 50
-    }
-  }
-}
-
-// 获取垃圾物品位置
-const getItemPosition = (index: number) => {
-  const itemsPerRow = 5
-  const itemSpacing = 100
-  const startX = (binsContainerWidth - (itemsPerRow * itemSpacing)) / 2
-  
-  return {
-    x: startX + (index % itemsPerRow) * itemSpacing,
-    y: 250 + Math.floor(index / itemsPerRow) * 120
-  }
-}
 
 // 游戏控制函数
 const startGame = () => {
@@ -215,21 +215,56 @@ const endGame = () => {
   stopTimer()
 }
 
+const backToMenu = () => {
+  gameStatus.value = GameStatus.READY
+  stopTimer()
+  // 重置游戏数据
+  currentItems.value = []
+  correctItems.value = []
+  wrongItems.value = []
+  correctCounts.value = {}
+  gameStats.value = {
+    score: 0,
+    correct: 0,
+    wrong: 0,
+    timeLeft: gameConfig.totalTime,
+    totalItems: gameConfig.totalItems
+  }
+}
+
+const selectDifficulty = (difficulty: GameDifficulty) => {
+  currentDifficulty.value = difficulty
+  setGameDifficulty(difficulty)
+}
+
 // 游戏逻辑
-const handleDragStart = () => {
-  // 可以在这里添加拖拽开始的处理逻辑
+const handleDragStart = (item: GarbageItemType) => {
+  // 如果物品已经被分类，不允许拖拽
+  if (correctItems.value.includes(item.id) || wrongItems.value.includes(item.id)) {
+    return false
+  }
+  draggingItemId.value = item.id
 }
 
 const handleDragEnd = () => {
-  // 可以在这里添加拖拽结束的处理逻辑
+  // 清除拖拽物品ID
+  draggingItemId.value = null
 }
 
+const draggingItemId = ref<string | null>(null)
+
 const handleDrop = (binType: string) => {
-  const draggingItem = currentItems.value.find(item => 
-    !correctItems.value.includes(item.id) && !wrongItems.value.includes(item.id)
-  )
+  if (!draggingItemId.value) return
+  
+  const draggingItem = currentItems.value.find(item => item.id === draggingItemId.value)
   
   if (!draggingItem) return
+  
+  // 检查该物品是否已经被分类过
+  if (correctItems.value.includes(draggingItem.id) || wrongItems.value.includes(draggingItem.id)) {
+    draggingItemId.value = null
+    return
+  }
   
   if (draggingItem.type === binType) {
     // 正确分类
@@ -250,6 +285,9 @@ const handleDrop = (binType: string) => {
   if (correctItems.value.length + wrongItems.value.length === currentItems.value.length) {
     setTimeout(endGame, 1000)
   }
+  
+  // 清除拖拽物品ID
+  draggingItemId.value = null
 }
 
 const showItemInfo = (item: GarbageItemType) => {
@@ -340,30 +378,55 @@ onUnmounted(() => {
   color: white;
 }
 
+.btn-restart {
+  background: linear-gradient(135deg, #3498db, #2980b9);
+  color: white;
+}
+
+.btn-menu {
+  background: linear-gradient(135deg, #95a5a6, #7f8c8d);
+  color: white;
+}
+
 .btn:hover {
   transform: translateY(-2px);
   box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
 }
 
 .game-area {
-  position: relative;
   min-height: 600px;
   background: linear-gradient(180deg, #87CEEB 0%, #E0F7FA 100%);
   border-radius: 20px;
   padding: 20px;
   margin-bottom: 20px;
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .bins-container {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 20px;
+  min-height: 180px;
+  margin-bottom: 30px;
+  flex-wrap: wrap;
+  width: 100%;
   position: relative;
-  height: 200px;
-  margin-bottom: 50px;
 }
 
 .items-container {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: flex-start;
+  gap: 15px;
+  min-height: 350px;
+  width: 100%;
+  max-width: 600px;
   position: relative;
-  height: 400px;
 }
 
 .game-over {
@@ -427,6 +490,77 @@ onUnmounted(() => {
   color: #7f8c8d;
   font-size: 1.1em;
   line-height: 1.5;
+}
+
+.result-actions {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.difficulty-selection {
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 20px;
+  padding: 30px;
+  margin-bottom: 20px;
+  text-align: center;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+}
+
+.difficulty-selection h3 {
+  margin: 0 0 20px 0;
+  color: #2c3e50;
+  font-size: 1.5em;
+}
+
+.difficulty-options {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.difficulty-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 25px 35px;
+  border: 3px solid #e9ecef;
+  border-radius: 15px;
+  background: white;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  min-width: 150px;
+}
+
+.difficulty-btn:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+  border-color: #3498db;
+}
+
+.difficulty-btn.active {
+  border-color: #3498db;
+  background: linear-gradient(135deg, #ebf5fb, #d4e6f1);
+  box-shadow: 0 5px 15px rgba(52, 152, 219, 0.3);
+}
+
+.difficulty-icon {
+  font-size: 2.5em;
+  margin-bottom: 10px;
+}
+
+.difficulty-name {
+  font-size: 1.3em;
+  font-weight: bold;
+  color: #2c3e50;
+  margin-bottom: 5px;
+}
+
+.difficulty-desc {
+  font-size: 0.9em;
+  color: #7f8c8d;
 }
 
 .item-modal {
@@ -516,21 +650,81 @@ onUnmounted(() => {
   .garbage-game {
     padding: 10px;
   }
-  
+
   .game-header h1 {
     font-size: 2em;
   }
-  
+
   .game-area {
     min-height: 500px;
-    padding: 10px;
+    padding: 15px;
   }
-  
+
   .bins-container {
-    height: 150px;
+    min-height: 150px;
+    gap: 10px;
   }
-  
+
   .items-container {
-    height: 350px;
+    min-height: 300px;
+    gap: 10px;
+  }
+
+  .result-actions {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .btn {
+    padding: 10px 20px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .game-header h1 {
+    font-size: 1.5em;
+  }
+
+  .game-header p {
+    font-size: 0.9em;
+  }
+
+  .bins-container {
+    gap: 8px;
+  }
+
+  .items-container {
+    max-width: 100%;
+    gap: 8px;
+  }
+
+  .difficulty-selection {
+    padding: 20px 15px;
+  }
+
+  .difficulty-selection h3 {
+    font-size: 1.2em;
+  }
+
+  .difficulty-options {
+    gap: 10px;
+  }
+
+  .difficulty-btn {
+    padding: 15px 20px;
+    min-width: 120px;
+  }
+
+  .difficulty-icon {
+    font-size: 2em;
+  }
+
+  .difficulty-name {
+    font-size: 1.1em;
+  }
+
+  .difficulty-desc {
+    font-size: 0.8em;
   }
 }</style>
