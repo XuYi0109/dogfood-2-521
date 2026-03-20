@@ -1,13 +1,9 @@
 <template>
   <div
     class="garbage-item"
-    :class="{ dragging: isDragging, correct: isCorrect, wrong: isWrong }"
-    :style="{ 
-      left: `${position.x}px`,
-      top: `${position.y}px`,
-      backgroundColor: getItemColor(item.type)
-    }"
-    draggable="true"
+    :class="{ dragging: isDragging, correct: isCorrect, wrong: isWrong, disabled: isCorrect || isWrong }"
+    :style="{ backgroundColor: getItemColor(item.type) }"
+    :draggable="!isCorrect && !isWrong"
     @dragstart="handleDragStart"
     @dragend="handleDragEnd"
     @click="handleClick"
@@ -75,7 +71,6 @@ const handleClick = () => {
 
 <style scoped>
 .garbage-item {
-  position: absolute;
   width: 80px;
   height: 80px;
   border-radius: 12px;
@@ -88,7 +83,7 @@ const handleClick = () => {
   border: 2px solid transparent;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
   user-select: none;
-  z-index: 10;
+  flex-shrink: 0;
 }
 
 .garbage-item:hover {
@@ -111,6 +106,12 @@ const handleClick = () => {
 .garbage-item.wrong {
   border-color: #e74c3c;
   animation: wrongAnimation 0.5s ease;
+}
+
+.garbage-item.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
 }
 
 .item-icon {

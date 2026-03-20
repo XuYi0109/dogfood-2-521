@@ -6,6 +6,12 @@ export enum GarbageType {
   OTHER = 'other'           // 其他垃圾
 }
 
+// 游戏难度
+export enum GameDifficulty {
+  NORMAL = 'normal',   // 普通
+  HARD = 'hard'        // 困难
+}
+
 // 垃圾物品接口
 export interface GarbageItem {
   id: string
