@@ -41,10 +41,22 @@ export interface GameStats {
   totalItems: number
 }
 
+// 游戏难度
+export enum Difficulty {
+  NORMAL = 'normal', // 普通难度
+  HARD = 'hard'      // 困难难度
+}
+
 // 游戏配置
 export interface GameConfig {
   totalTime: number // 总游戏时间（秒）
   totalItems: number // 总垃圾物品数量
   pointsPerCorrect: number // 每个正确分类的得分
   penaltyPerWrong: number // 每个错误分类的扣分
+}
+
+// 难度配置
+export interface DifficultyConfig {
+  name: string
+  config: GameConfig
 }
