@@ -1,13 +1,13 @@
 <template>
   <div
     class="garbage-item"
-    :class="{ dragging: isDragging, correct: isCorrect, wrong: isWrong }"
+    :class="{ dragging: isDragging, correct: isCorrect, wrong: isWrong, classified: isCorrect || isWrong }"
     :style="{ 
       left: `${position.x}px`,
       top: `${position.y}px`,
       backgroundColor: getItemColor(item.type)
     }"
-    draggable="true"
+    :draggable="!isCorrect && !isWrong"
     @dragstart="handleDragStart"
     @dragend="handleDragEnd"
     @click="handleClick"
@@ -45,13 +45,8 @@ const emit = defineEmits<{
 const isDragging = ref(false)
 
 const getItemColor = (type: string) => {
-  const colors = {
-    recyclable: '#3498db',
-    hazardous: '#e74c3c',
-    kitchen: '#27ae60',
-    other: '#95a5a6'
-  }
-  return colors[type as keyof typeof colors] || '#95a5a6'
+  // 未选中的垃圾统一为绿色
+  return '#27ae60'
 }
 
 const handleDragStart = (event: DragEvent) => {
@@ -111,6 +106,14 @@ const handleClick = () => {
 .garbage-item.wrong {
   border-color: #e74c3c;
   animation: wrongAnimation 0.5s ease;
+}
+
+.garbage-item.classified {
+  opacity: 0.6;
+  cursor: not-allowed;
+  pointer-events: none;
+  filter: grayscale(100%);
+  background-color: #95a5a6 !important;
 }
 
 .item-icon {
