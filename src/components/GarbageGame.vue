@@ -2,6 +2,7 @@
   <div class="garbage-game">
     <!-- 游戏标题 -->
     <div class="game-header">
+      <button @click="backToMenu" class="btn btn-back-header">← 返回</button>
       <h1>垃圾分类小游戏</h1>
       <p>将垃圾物品拖拽到正确的垃圾桶中，学习垃圾分类知识！</p>
     </div>
@@ -115,6 +116,10 @@ import GameStats from './GameStats.vue'
 import { trashBins, gameConfig, getRandomItems } from '@/data/garbageData'
 import { GameStatus } from '@/types/game'
 import type { GarbageItem as GarbageItemType, GameStats as GameStatsType } from '@/types/game'
+
+const emit = defineEmits<{
+  back: []
+}>()
 
 // 游戏状态
 const gameStatus = ref<GameStatus>(GameStatus.READY)
@@ -279,6 +284,11 @@ const getResultMessage = () => {
   return '需要更多学习垃圾分类知识哦！'
 }
 
+const backToMenu = () => {
+  stopTimer()
+  emit('back')
+}
+
 // 生命周期
 onUnmounted(() => {
   stopTimer()
@@ -296,6 +306,26 @@ onUnmounted(() => {
 .game-header {
   text-align: center;
   margin-bottom: 30px;
+  position: relative;
+}
+
+.btn-back-header {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 8px 20px;
+  background: rgba(255, 255, 255, 0.9);
+  border: none;
+  border-radius: 20px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  color: #2c3e50;
+}
+
+.btn-back-header:hover {
+  background: white;
+  transform: translateX(-5px);
 }
 
 .game-header h1 {
