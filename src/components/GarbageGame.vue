@@ -10,21 +10,21 @@
     <div class="game-controls">
       <button 
         v-if="gameStatus === GameStatus.READY || gameStatus === GameStatus.FINISHED" 
-        @click="startGame" 
+        @click="startGameWithSound" 
         class="btn btn-start"
       >
         {{ gameStatus === GameStatus.FINISHED ? '重新开始' : '开始游戏' }}
       </button>
       <button 
         v-if="gameStatus === GameStatus.PLAYING" 
-        @click="pauseGame" 
+        @click="pauseGameWithSound" 
         class="btn btn-pause"
       >
         暂停
       </button>
       <button 
         v-if="gameStatus === GameStatus.PAUSED" 
-        @click="resumeGame" 
+        @click="resumeGameWithSound" 
         class="btn btn-resume"
       >
         继续
@@ -84,6 +84,10 @@
         <div class="result-message">
           <p>{{ getResultMessage() }}</p>
         </div>
+        <div class="result-actions">
+          <button @click="startGameWithSound" class="btn btn-start">重新开始</button>
+          <button @click="goBackWithSound" class="btn btn-back">返回菜单</button>
+        </div>
       </div>
     </div>
 
@@ -112,9 +116,14 @@ import { ref, onUnmounted } from 'vue'
 import TrashBin from './TrashBin.vue'
 import GarbageItem from './GarbageItem.vue'
 import GameStats from './GameStats.vue'
-import { trashBins, gameConfig, getRandomItems } from '@/data/garbageData'
+import { trashBins, classicGameConfig as gameConfig, getRandomItems } from '@/data/garbageData'
 import { GameStatus } from '@/types/game'
 import type { GarbageItem as GarbageItemType, GameStats as GameStatsType } from '@/types/game'
+import { audioManager } from '@/utils/audio'
+
+const emit = defineEmits<{
+  back: []
+}>()
 
 // 游戏状态
 const gameStatus = ref<GameStatus>(GameStatus.READY)
@@ -178,6 +187,7 @@ const startGame = () => {
   wrongItems.value = []
   correctCounts.value = {}
   
+  audioManager.playStart()
   startTimer()
 }
 
@@ -213,6 +223,7 @@ const stopTimer = () => {
 const endGame = () => {
   gameStatus.value = GameStatus.FINISHED
   stopTimer()
+  audioManager.playGameOver()
 }
 
 // 游戏逻辑
@@ -239,11 +250,17 @@ const handleDrop = (binType: string) => {
     
     // 更新垃圾桶计数
     correctCounts.value[binType] = (correctCounts.value[binType] || 0) + 1
+    
+    // 播放正确音效
+    audioManager.playCorrect()
   } else {
     // 错误分类
     wrongItems.value.push(draggingItem.id)
     gameStats.value.wrong++
     gameStats.value.score = Math.max(0, gameStats.value.score - gameConfig.penaltyPerWrong)
+    
+    // 播放错误音效
+    audioManager.playWrong()
   }
   
   // 检查游戏是否完成
@@ -277,6 +294,31 @@ const getResultMessage = () => {
   if (accuracy >= 70) return '做得很好！继续努力！'
   if (accuracy >= 50) return '还不错，再多练习一下！'
   return '需要更多学习垃圾分类知识哦！'
+}
+
+const goBack = () => {
+  emit('back')
+}
+
+// 带音效的按钮处理函数
+const startGameWithSound = () => {
+  audioManager.playClick()
+  startGame()
+}
+
+const pauseGameWithSound = () => {
+  audioManager.playClick()
+  pauseGame()
+}
+
+const resumeGameWithSound = () => {
+  audioManager.playClick()
+  resumeGame()
+}
+
+const goBackWithSound = () => {
+  audioManager.playClick()
+  goBack()
 }
 
 // 生命周期
@@ -427,6 +469,18 @@ onUnmounted(() => {
   color: #7f8c8d;
   font-size: 1.1em;
   line-height: 1.5;
+  margin-bottom: 20px;
+}
+
+.result-actions {
+  display: flex;
+  gap: 15px;
+  justify-content: center;
+}
+
+.btn-back {
+  background: linear-gradient(135deg, #95a5a6, #7f8c8d);
+  color: white;
 }
 
 .item-modal {
