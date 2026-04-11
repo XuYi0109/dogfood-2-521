@@ -9,6 +9,12 @@
     <!-- 游戏状态控制 -->
     <div class="game-controls">
       <button 
+        @click="emit('backToMenu')" 
+        class="btn btn-back-menu"
+      >
+        ← 返回菜单
+      </button>
+      <button 
         v-if="gameStatus === GameStatus.READY || gameStatus === GameStatus.FINISHED" 
         @click="startGame" 
         class="btn btn-start"
@@ -115,6 +121,10 @@ import GameStats from './GameStats.vue'
 import { trashBins, gameConfig, getRandomItems } from '@/data/garbageData'
 import { GameStatus } from '@/types/game'
 import type { GarbageItem as GarbageItemType, GameStats as GameStatsType } from '@/types/game'
+
+const emit = defineEmits<{
+  backToMenu: []
+}>()
 
 // 游戏状态
 const gameStatus = ref<GameStatus>(GameStatus.READY)
@@ -337,6 +347,11 @@ onUnmounted(() => {
 
 .btn-resume {
   background: linear-gradient(135deg, #27ae60, #2ecc71);
+  color: white;
+}
+
+.btn-back-menu {
+  background: linear-gradient(135deg, #95a5a6, #7f8c8d);
   color: white;
 }
 

@@ -48,3 +48,37 @@ export interface GameConfig {
   pointsPerCorrect: number // 每个正确分类的得分
   penaltyPerWrong: number // 每个错误分类的扣分
 }
+
+// 限时挑战模式统计
+export interface ChallengeStats {
+  score: number
+  combo: number
+  maxCombo: number
+  timeLeft: number
+  difficulty: number
+  correctCount: number
+  wrongCount: number
+}
+
+// 排行榜记录
+export interface LeaderboardRecord {
+  score: number
+  maxCombo: number
+  difficulty: number
+  date: string
+}
+
+// 游戏模式
+export enum GameMode {
+  NORMAL = 'normal',
+  CHALLENGE = 'challenge'
+}
+
+// 飘字效果类型
+export interface FloatingText {
+  id: string
+  text: string
+  type: 'success' | 'error' | 'bonus'
+  x: number
+  y: number
+}
